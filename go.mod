@@ -4,18 +4,18 @@ go 1.27.3
 
 require (
 	github.com/miekg/dns v1.1.73
-	github.com/projectdiscovery/cdncheck v1.3.2
+	github.com/projectdiscovery/cdncheck v1.4.0
 	github.com/projectdiscovery/cvemap v1.0.0
 	github.com/projectdiscovery/dnsx v1.3.1
-	github.com/projectdiscovery/goflags v0.2.1
+	github.com/projectdiscovery/goflags v0.2.3
 	github.com/projectdiscovery/httpx v1.12.0
 	github.com/projectdiscovery/naabu/v2 v2.7.0
-	github.com/projectdiscovery/retryabledns v1.0.118
+	github.com/projectdiscovery/retryabledns v1.0.121
 	github.com/projectdiscovery/subfinder/v2 v2.17.0
-	github.com/projectdiscovery/tlsx v1.5.0
-	github.com/projectdiscovery/utils v0.11.13
-	github.com/projectdiscovery/wappalyzergo v0.2.96
-	golang.org/x/term v0.47.0
+	github.com/projectdiscovery/tlsx v1.5.1
+	github.com/projectdiscovery/utils v0.11.15
+	github.com/projectdiscovery/wappalyzergo v0.3.11
+	golang.org/x/term v0.48.0
 )
 
 require (
@@ -96,18 +96,18 @@ require (
 	github.com/power-devops/perfstat v0.0.0-20240221224432-82ca36839d55 // indirect
 	github.com/projectdiscovery/asnmap v1.1.1 // indirect
 	github.com/projectdiscovery/awesome-search-queries v0.0.0-20260104120501-961ef30f7193 // indirect
-	github.com/projectdiscovery/blackrock v0.0.2 // indirect
+	github.com/projectdiscovery/blackrock v0.0.4 // indirect
 	github.com/projectdiscovery/chaos-client v0.5.2 // indirect
 	github.com/projectdiscovery/clistats v0.1.7 // indirect
 	github.com/projectdiscovery/dsl v0.8.22 // indirect
 	github.com/projectdiscovery/fastdialer v0.6.3 // indirect
-	github.com/projectdiscovery/fdmax v0.0.4 // indirect
+	github.com/projectdiscovery/fdmax v0.0.6 // indirect
 	github.com/projectdiscovery/freeport v0.0.7 // indirect
 	github.com/projectdiscovery/goconfig v0.0.1 // indirect
 	github.com/projectdiscovery/gologger v1.1.76 // indirect
 	github.com/projectdiscovery/gostruct v0.0.2 // indirect
 	github.com/projectdiscovery/govaluate v0.0.0-20260504230327-80320480bb6e // indirect
-	github.com/projectdiscovery/hmap v0.0.104 // indirect
+	github.com/projectdiscovery/hmap v0.0.105 // indirect
 	github.com/projectdiscovery/ipranger v0.0.70 // indirect
 	github.com/projectdiscovery/jarm-go v0.0.0-20260910160638-430e2bae86f6 // indirect
 	github.com/projectdiscovery/machineid v0.0.0-20250715113114-c77eb3567582 // indirect
@@ -161,7 +161,7 @@ require (
 	golang.org/x/net v0.62.0 // indirect
 	golang.org/x/oauth2 v0.36.0 // indirect
 	golang.org/x/sync v0.24.0 // indirect
-	golang.org/x/sys v0.49.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.43.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 	gopkg.in/ini.v1 v1.67.0 // indirect
