@@ -74,6 +74,48 @@ type Target struct {
 	// are kept in the result even if passive sources no longer report them,
 	// and still go through DNS and TLS so their current state is captured.
 	KnownSubdomains []Subdomain
+	// Hosts, when set, is the scan's scope: subdomain enumeration (and
+	// brute-force) is skipped, and only these hosts are resolved and probed.
+	// Each must be Domain or one of its subdomains. KnownSubdomains then only
+	// supplies the sources of hosts it lists; hosts outside Hosts are not
+	// carried over. Use it to scan exactly what the domain's owner approved.
+	Hosts []string
+}
+
+// ErrHostOutOfScope is returned when Target.Hosts names a host that is not
+// the target domain or one of its subdomains.
+var ErrHostOutOfScope = errors.New("host is not within the target domain")
+
+// scopedSubdomains turns Target.Hosts into the scan's subdomains: normalized,
+// de-duplicated and sorted, each with the sources KnownSubdomains recorded
+// for it, or "scope" when it has none.
+func scopedSubdomains(domain string, hosts []string, known []Subdomain) ([]Subdomain, error) {
+	sources := make(map[string][]string, len(known))
+	for _, sd := range known {
+		sources[sd.Host] = sd.Sources
+	}
+	seen := map[string]bool{}
+	var out []Subdomain
+	for _, raw := range hosts {
+		h := normalizeName(raw)
+		if h != domain && !strings.HasSuffix(h, "."+domain) {
+			return nil, fmt.Errorf("%w: %q", ErrHostOutOfScope, raw)
+		}
+		if h != domain && !domainRe.MatchString(h) {
+			return nil, fmt.Errorf("%w: %q", ErrInvalidDomain, raw)
+		}
+		if seen[h] {
+			continue
+		}
+		seen[h] = true
+		src := slices.Clone(sources[h])
+		if len(src) == 0 {
+			src = []string{"scope"}
+		}
+		out = append(out, Subdomain{Host: h, Sources: src})
+	}
+	slices.SortFunc(out, func(a, b Subdomain) int { return strings.Compare(a.Host, b.Host) })
+	return out, nil
 }
 
 // DNSRecord is a single resolved record for a host.
@@ -348,6 +390,12 @@ func (s *Scanner) Run(ctx context.Context, target Target, progress ProgressFunc)
 	if s.opts.PortScan && !PortScanSupported {
 		return nil, ErrPortScanUnsupported
 	}
+	var scoped []Subdomain
+	if len(target.Hosts) > 0 {
+		if scoped, err = scopedSubdomains(domain, target.Hosts, target.KnownSubdomains); err != nil {
+			return nil, err
+		}
+	}
 	// Check service detection up front rather than after minutes of
 	// enumeration: naabu itself only warns and skips it without probes.
 	if s.opts.CloudServices && s.opts.SkipCloud {
@@ -377,25 +425,11 @@ func (s *Scanner) Run(ctx context.Context, target Target, progress ProgressFunc)
 
 	progress(StageSubdomains)
 	res.Stages = append(res.Stages, StageSubdomains)
-	found, err := s.enumerateSubdomains(ctx, domain)
-	if err != nil {
-		return nil, fmt.Errorf("subdomain enumeration: %w", err)
+	if scoped != nil {
+		res.Subdomains = scoped
+	} else if res.Subdomains, err = s.findSubdomains(ctx, domain, target); err != nil {
+		return nil, err
 	}
-	if s.opts.SubdomainBruteforce {
-		// After the passive sources, guess names from a wordlist.
-		known := map[string]bool{}
-		for _, sd := range append(slices.Clone(found), target.KnownSubdomains...) {
-			known[sd.Host] = true
-		}
-		brute, err := s.bruteforceSubdomains(ctx, domain, known)
-		if err != nil {
-			return nil, fmt.Errorf("subdomain brute-force: %w", err)
-		}
-		for _, h := range brute {
-			found = append(found, Subdomain{Host: h, Sources: []string{"bruteforce"}})
-		}
-	}
-	res.Subdomains = mergeSubdomains(domain, found, target.KnownSubdomains)
 
 	hosts := make([]string, len(res.Subdomains))
 	for i, sd := range res.Subdomains {
@@ -486,6 +520,30 @@ func (s *Scanner) Run(ctx context.Context, target Target, progress ProgressFunc)
 // mergeSubdomains adds known subdomains that weren't found again, marked as
 // carried over with the sources that reported them before. Known hosts
 // outside domain are dropped. The result is sorted by host.
+// findSubdomains enumerates the domain's subdomains from passive sources and,
+// with SubdomainBruteforce, a wordlist, and merges in the known ones.
+func (s *Scanner) findSubdomains(ctx context.Context, domain string, target Target) ([]Subdomain, error) {
+	found, err := s.enumerateSubdomains(ctx, domain)
+	if err != nil {
+		return nil, fmt.Errorf("subdomain enumeration: %w", err)
+	}
+	if s.opts.SubdomainBruteforce {
+		// After the passive sources, guess names from a wordlist.
+		known := map[string]bool{}
+		for _, sd := range append(slices.Clone(found), target.KnownSubdomains...) {
+			known[sd.Host] = true
+		}
+		brute, err := s.bruteforceSubdomains(ctx, domain, known)
+		if err != nil {
+			return nil, fmt.Errorf("subdomain brute-force: %w", err)
+		}
+		for _, h := range brute {
+			found = append(found, Subdomain{Host: h, Sources: []string{"bruteforce"}})
+		}
+	}
+	return mergeSubdomains(domain, found, target.KnownSubdomains), nil
+}
+
 func mergeSubdomains(domain string, found, known []Subdomain) []Subdomain {
 	out := slices.Clone(found)
 	seen := make(map[string]bool, len(found))

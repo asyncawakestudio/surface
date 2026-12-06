@@ -2,6 +2,7 @@ package asm
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -103,5 +104,44 @@ func TestMergeSubdomains(t *testing.T) {
 	got[2].Sources[0] = "x"
 	if known[1].Sources[0] != "hackertarget" {
 		t.Fatal("merge aliased the known subdomain's sources")
+	}
+}
+
+func TestScopedSubdomains(t *testing.T) {
+	known := []Subdomain{{Host: "www.example.com", Sources: []string{"crtsh"}}, {Host: "old.example.com", Sources: []string{"dnsdumpster"}}}
+	got, err := scopedSubdomains("example.com", []string{"WWW.example.com.", "api.example.com", "www.example.com", "example.com"}, known)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Subdomain{
+		{Host: "api.example.com", Sources: []string{"scope"}},
+		{Host: "example.com", Sources: []string{"scope"}},
+		{Host: "www.example.com", Sources: []string{"crtsh"}},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+	for i := range want {
+		if got[i].Host != want[i].Host || strings.Join(got[i].Sources, ",") != strings.Join(want[i].Sources, ",") || got[i].CarriedOver {
+			t.Fatalf("got[%d] = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+
+	for _, bad := range []string{"evil.com", "notexample.com", "example.com.evil.com"} {
+		if _, err := scopedSubdomains("example.com", []string{bad}, nil); !errors.Is(err, ErrHostOutOfScope) {
+			t.Errorf("%q: err = %v, want ErrHostOutOfScope", bad, err)
+		}
+	}
+	if _, err := scopedSubdomains("example.com", []string{"bad_host!.example.com"}, nil); !errors.Is(err, ErrInvalidDomain) {
+		t.Errorf("invalid host: err = %v, want ErrInvalidDomain", err)
+	}
+}
+
+func TestRunRejectsOutOfScopeHostsBeforeScanning(t *testing.T) {
+	_, err := New(Options{}).Run(context.Background(), Target{Domain: "example.com", Hosts: []string{"www.other.org"}}, func(Stage) {
+		t.Error("a stage started despite an out-of-scope host")
+	})
+	if !errors.Is(err, ErrHostOutOfScope) {
+		t.Fatalf("err = %v, want ErrHostOutOfScope", err)
 	}
 }

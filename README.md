@@ -274,6 +274,17 @@ res, err := scanner.Run(ctx, asm.Target{Domain: "example.com"}, nil)
 // res.Vulnerabilities: with VulnLookup, the CVEs affecting each service and technology
 ```
 
+To scan only hosts the domain's owner approved, set `Target.Hosts`: enumeration is
+skipped and nothing outside that list is resolved or probed. Hosts outside the domain
+fail with `asm.ErrHostOutOfScope` before any traffic is sent.
+
+```go
+res, err := scanner.Run(ctx, asm.Target{
+    Domain: "example.com",
+    Hosts:  []string{"www.example.com", "api.example.com"},
+}, nil)
+```
+
 The engine's own defaults differ from the CLI: `PortScanType` defaults to
 `"syn"`. `asm.Compare(prev, cur)` diffs two results (used by surface-cloud to show what
 changed between scans): subdomains, DNS records, zone transfers, IP data, certificates,
