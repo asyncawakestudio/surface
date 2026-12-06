@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.0](https://github.com/asyncawakestudio/surface/compare/v0.3.0...v0.4.0) (2026-12-06)
+
+
+### Features
+
+* allow scanning specific hosts ([e9e3d86](https://github.com/asyncawakestudio/surface/commit/e9e3d860d6b2e9e91c1951fcfb9323942da029c4))
+
+
+### Bug Fixes
+
+* **deps:** bump the go-modules group with 7 updates ([#30](https://github.com/asyncawakestudio/surface/issues/30)) ([4d10924](https://github.com/asyncawakestudio/surface/commit/4d1092460eaa3ab95d85cfc00607a8585ed071f0))
+
+
+### Chores
+
+* **deps:** bump actions/setup-go from 7.0.0 to 7.1.0 in the github-actions group ([#29](https://github.com/asyncawakestudio/surface/issues/29)) ([1e930ef](https://github.com/asyncawakestudio/surface/commit/1e930ef03fddcce123087b4ffabacf8fb9c4886e))
+
 ## [0.3.0](https://github.com/asyncawakestudio/surface/compare/v0.2.1...v0.3.0) (2026-11-20)
 
 
