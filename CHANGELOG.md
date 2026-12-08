@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/asyncawakestudio/surface/compare/v0.5.0...v0.5.1) (2026-12-08)
+
+
+### Chores
+
+* **docs:** add discovery roadmap ([#34](https://github.com/asyncawakestudio/surface/issues/34)) ([11abdba](https://github.com/asyncawakestudio/surface/commit/11abdbab4b4f2a7c5206ba274adc9fd5f0ccd2ab))
+
 ## [0.5.0](https://github.com/asyncawakestudio/surface/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 
