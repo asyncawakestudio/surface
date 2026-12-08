@@ -28,6 +28,7 @@ type Params struct {
 	SkipCloud           bool
 	CloudServices       bool   // guess cloud resources named after the domain
 	CloudStorage        bool   // check for public buckets named after the domain
+	TLSCiphers          bool   // list the cipher suites each TLS endpoint accepts
 	SubdomainBruteforce bool   // brute-force subdomains after subfinder
 	SubdomainWordlist   string // wordlist for SubdomainBruteforce; empty = the built-in top 5,000
 	Ports               bool   // run the port scan
@@ -70,6 +71,7 @@ func (p Params) Options(logs *slog.Logger) asm.Options {
 		SkipCloud:               p.SkipCloud,
 		CloudServices:           p.CloudServices,
 		CloudStorage:            p.CloudStorage,
+		TLSCiphers:              p.TLSCiphers,
 		PortScan:                p.Ports,
 		PortScanType:            portType,
 		PortScanPorts:           p.PortSpec,
@@ -126,6 +128,9 @@ func (p Params) Validate() error {
 	}
 	if p.CloudStorage && p.SkipCloud {
 		return asm.ErrCloudStorageNeedsCloud
+	}
+	if p.TLSCiphers && p.SkipCerts {
+		return asm.ErrTLSCiphersNeedsCerts
 	}
 	if p.CloudServices && p.SkipCloud {
 		return asm.ErrCloudServicesNeedsCloud

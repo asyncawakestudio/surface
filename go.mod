@@ -15,6 +15,7 @@ require (
 	github.com/projectdiscovery/tlsx v1.5.1
 	github.com/projectdiscovery/utils v0.11.15
 	github.com/projectdiscovery/wappalyzergo v0.3.11
+	github.com/refraction-networking/utls v1.8.2
 	golang.org/x/term v0.48.0
 )
 
@@ -118,7 +119,6 @@ require (
 	github.com/projectdiscovery/retryablehttp-go v1.3.35 // indirect
 	github.com/projectdiscovery/uncover v1.2.1 // indirect
 	github.com/projectdiscovery/useragent v0.0.109 // indirect
-	github.com/refraction-networking/utls v1.8.2 // indirect
 	github.com/remeh/sizedwaitgroup v1.0.0 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/rs/xid v1.6.0 // indirect

@@ -172,7 +172,7 @@ func (s *server) cancel(params json.RawMessage) {
 
 var tools = []map[string]any{{
 	"name":        "scan",
-	"description": "Run attack-surface discovery against a domain: subdomain enumeration (passive sources via subfinder; with `subdomain_brute_force`, also a DNS brute-force of a wordlist, ignoring wildcard DNS), DNS resolution (dnsx; for domains with MX records, also the email security records: SPF, DMARC, MTA-STS, TLS-RPT, BIMI, DKIM under common selectors and the mail servers' TLSA; and a zone transfer attempt on each nameserver), IP ownership/geo lookup (ipinfo.io), cloud discovery (the cloud or edge service behind each host, from IP ranges and CNAMEs; the Microsoft Entra ID tenant, sign-in type and tenant domains; Google Workspace; with `cloud_services`, also Azure, Google Cloud, Microsoft 365 and Okta resources named after the domain; with `cloud_storage`, also public AWS S3, Google Cloud and Azure buckets named after the domain), HTTP probing of each host (httpx: status, title, technologies, CDN/WAF) and TLS certificate inspection (tlsx). A TCP port scan (naabu) of every resolved IP runs only when `ports` is true; resolved IPs can include third-party hosting and CDNs, so only enable it for infrastructure you are authorized to scan. With `services` (requires `ports`), each open port is actively probed to identify its service (product, version, CPEs); this needs nmap installed on the server, or `service_probes`. With `vulns`, the CVEs affecting each detected service's and web technology's version are looked up (NVD) with exploitation data from ProjectDiscovery's vulnx (KEV, EPSS, PoCs); the server reads optional API keys from NVD_API_KEY and PDCP_API_KEY. API keys are never tool arguments: the server reads IPINFO_TOKEN for ipinfo.io and subfinder's <SOURCE>_API_KEY variables (e.g. VIRUSTOTAL_API_KEY) or `subfinder_config` for passive sources. Port scanning is not available in Windows ARM64 builds. Use `skip` to turn stages off. Returns the full result as JSON.",
+	"description": "Run attack-surface discovery against a domain: subdomain enumeration (passive sources via subfinder; with `subdomain_brute_force`, also a DNS brute-force of a wordlist, ignoring wildcard DNS), DNS resolution (dnsx; for domains with MX records, also the email security records: SPF, DMARC, MTA-STS, TLS-RPT, BIMI, DKIM under common selectors and the mail servers' TLSA; and a zone transfer attempt on each nameserver), IP ownership/geo lookup (ipinfo.io), cloud discovery (the cloud or edge service behind each host, from IP ranges and CNAMEs; the Microsoft Entra ID tenant, sign-in type and tenant domains; Google Workspace; with `cloud_services`, also Azure, Google Cloud, Microsoft 365 and Okta resources named after the domain; with `cloud_storage`, also public AWS S3, Google Cloud and Azure buckets named after the domain), HTTP probing of each host (httpx: status, title, technologies, CDN/WAF) and TLS certificate inspection (tlsx), with each endpoint's accepted protocol versions (SSL 3.0 to TLS 1.3), post-quantum (ML-KEM) key exchange support and certificate key and signature algorithms, and with `tls_ciphers` every cipher suite it accepts per version; all reported without a compliance verdict. A TCP port scan (naabu) of every resolved IP runs only when `ports` is true; resolved IPs can include third-party hosting and CDNs, so only enable it for infrastructure you are authorized to scan. With `services` (requires `ports`), each open port is actively probed to identify its service (product, version, CPEs); this needs nmap installed on the server, or `service_probes`. With `vulns`, the CVEs affecting each detected service's and web technology's version are looked up (NVD) with exploitation data from ProjectDiscovery's vulnx (KEV, EPSS, PoCs); the server reads optional API keys from NVD_API_KEY and PDCP_API_KEY. API keys are never tool arguments: the server reads IPINFO_TOKEN for ipinfo.io and subfinder's <SOURCE>_API_KEY variables (e.g. VIRUSTOTAL_API_KEY) or `subfinder_config` for passive sources. Port scanning is not available in Windows ARM64 builds. Use `skip` to turn stages off. Returns the full result as JSON.",
 	"inputSchema": map[string]any{
 		"type": "object",
 		"properties": map[string]any{
@@ -189,6 +189,7 @@ var tools = []map[string]any{{
 			"subfinder_config":      map[string]any{"type": "string", "description": "Path to subfinder provider-config.yaml for API-key sources"},
 			"subdomain_brute_force": map[string]any{"type": "boolean", "description": "After subfinder, also try each label of a wordlist as <label>.<domain>; one DNS query per label (default false)"},
 			"cloud_storage":         map[string]any{"type": "boolean", "description": "Also look for AWS S3, Google Cloud Storage and Azure Blob containers named after the domain that anyone can list; guesses names, a few hundred requests (default false)"},
+			"tls_ciphers":           map[string]any{"type": "boolean", "description": "Also list every cipher suite each TLS endpoint accepts, per protocol version; about 1,000 handshakes per endpoint (default false)"},
 			"cloud_services":        map[string]any{"type": "boolean", "description": "Also look for Azure (App Service, Key Vault, SQL...), Google Cloud (App Engine, Firebase), SharePoint and Okta resources named after the domain; guesses names, a few hundred DNS queries (default false)"},
 			"subdomain_wordlist":    map[string]any{"type": "string", "description": "Path on the server to a file of subdomain labels, one per line, for subdomain_brute_force (default: built-in SecLists top 5,000)"},
 		},
@@ -211,6 +212,7 @@ type scanArgs struct {
 	SubdomainBruteforce bool     `json:"subdomain_brute_force"`
 	CloudStorage        bool     `json:"cloud_storage"`
 	CloudServices       bool     `json:"cloud_services"`
+	TLSCiphers          bool     `json:"tls_ciphers"`
 	SubdomainWordlist   string   `json:"subdomain_wordlist"`
 }
 
@@ -265,6 +267,7 @@ func (s *server) handleToolCall(ctx context.Context, req *request) {
 		SubfinderCfg:        a.SubfinderConfig,
 		CloudStorage:        a.CloudStorage,
 		CloudServices:       a.CloudServices,
+		TLSCiphers:          a.TLSCiphers,
 		SubdomainBruteforce: a.SubdomainBruteforce,
 		SubdomainWordlist:   a.SubdomainWordlist,
 	}

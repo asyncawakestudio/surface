@@ -53,6 +53,9 @@ const (
 	StageServices Stage = "services"
 	StageVulns    Stage = "vulns"
 	StageCerts    Stage = "certs"
+	// StageTLSCiphers is cipher suite enumeration, part of the certs stage.
+	// It is recorded in Result.Stages but not reported to a ProgressFunc.
+	StageTLSCiphers Stage = "tls_ciphers"
 )
 
 // ProgressFunc is called when the scan enters a new stage.
@@ -145,6 +148,22 @@ type TLSCert struct {
 	Mismatched        bool      `json:"mismatched"`
 	Wildcard          bool      `json:"wildcard"`
 	FingerprintSHA256 string    `json:"fingerprint_sha256"`
+	// PQKeyExchange is the post-quantum (ML-KEM) key exchange group the
+	// endpoint chose when offered only those groups over TLS 1.3, e.g.
+	// "X25519MLKEM768" or "MLKEM1024"; PQNone if it refused them all; empty
+	// if it couldn't be checked.
+	PQKeyExchange string `json:"pq_key_exchange,omitempty"`
+	// KeyAlgorithm is the certificate's public key, e.g. "RSA-2048",
+	// "ECDSA-P256" or "ML-DSA-87".
+	KeyAlgorithm string `json:"key_algorithm,omitempty"`
+	// SignatureAlgorithm is the certificate's signature, e.g. "SHA256-RSA".
+	SignatureAlgorithm string `json:"signature_algorithm,omitempty"`
+	// TLSVersions are the protocol versions the endpoint accepts, oldest
+	// first: ssl30, tls10, tls11, tls12, tls13.
+	TLSVersions []string `json:"tls_versions,omitempty"`
+	// CipherSuites are the cipher suites the endpoint accepts per version,
+	// found with Options.TLSCiphers.
+	CipherSuites []TLSCipherSuites `json:"cipher_suites,omitempty"`
 }
 
 // Result is everything discovered for a domain.
@@ -238,6 +257,11 @@ type Options struct {
 	// ("example-backups") that anyone can list. Off by default: it guesses
 	// names, sending a few hundred requests to the providers.
 	CloudStorage bool
+	// TLSCiphers adds cipher suite enumeration to the certs stage: every
+	// suite surface knows (about 340) is tried alone against each endpoint,
+	// for each protocol version it accepts. Off by default: it is about a
+	// thousand handshakes per endpoint.
+	TLSCiphers bool
 	// SkipWeb disables the web stage (HTTP probing via httpx).
 	SkipWeb bool
 	// WebPorts are the ports the web stage probes when there is no port scan.
@@ -404,6 +428,9 @@ func (s *Scanner) Run(ctx context.Context, target Target, progress ProgressFunc)
 	if s.opts.CloudStorage && s.opts.SkipCloud {
 		return nil, ErrCloudStorageNeedsCloud
 	}
+	if s.opts.TLSCiphers && s.opts.SkipCerts {
+		return nil, ErrTLSCiphersNeedsCerts
+	}
 	if s.opts.VulnLookup && !s.opts.ServiceDetection && s.opts.SkipWeb {
 		return nil, ErrVulnLookupNeedsServices
 	}
@@ -508,6 +535,9 @@ func (s *Scanner) Run(ctx context.Context, target Target, progress ProgressFunc)
 	if !s.opts.SkipCerts {
 		progress(StageCerts)
 		res.Stages = append(res.Stages, StageCerts)
+		if s.opts.TLSCiphers {
+			res.Stages = append(res.Stages, StageTLSCiphers)
+		}
 		res.TLSCerts, err = s.grabCerts(ctx, resolved, tlsPortsByHost(resolved, res.PortScans, res.Web))
 		if err != nil {
 			return nil, fmt.Errorf("tls probing: %w", err)
