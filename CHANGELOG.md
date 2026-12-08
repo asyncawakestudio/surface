@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/asyncawakestudio/surface/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+
+### Features
+
+* **certs:** post-quantum TLS, protocol versions and cipher suite enumeration ([#32](https://github.com/asyncawakestudio/surface/issues/32)) ([f3717bf](https://github.com/asyncawakestudio/surface/commit/f3717bff861a515014c078c8433a466df7e6632b))
+
 ## [0.4.0](https://github.com/asyncawakestudio/surface/compare/v0.3.0...v0.4.0) (2026-12-06)
 
 
