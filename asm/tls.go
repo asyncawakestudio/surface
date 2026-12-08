@@ -11,7 +11,9 @@ import (
 
 // grabCerts connects to each resolved host on the configured TLS ports, plus
 // the host's ports in extraPorts, and records the leaf certificate. Hosts
-// that don't speak TLS are skipped.
+// that don't speak TLS are skipped. Each endpoint is also checked for
+// post-quantum key exchange (probePQC) and the protocol versions, and with
+// Options.TLSCiphers the cipher suites, it accepts (enumTLS).
 func (s *Scanner) grabCerts(ctx context.Context, hosts []resolvedHost, extraPorts map[string][]int) ([]TLSCert, error) {
 	svc, err := tlsx.New(&clients.Options{
 		ScanMode:    "auto",
@@ -19,6 +21,10 @@ func (s *Scanner) grabCerts(ctx context.Context, hosts []resolvedHost, extraPort
 		Retries:     1,
 		Concurrency: s.opts.TLSConcurrency,
 	})
+	if err != nil {
+		return nil, err
+	}
+	enum, err := s.newTLSEnum()
 	if err != nil {
 		return nil, err
 	}
@@ -47,25 +53,32 @@ func (s *Scanner) grabCerts(ctx context.Context, hosts []resolvedHost, extraPort
 			return
 		}
 		c := resp.CertificateResponse
+		pq := probePQC(ctx, t.host, t.ip, t.port, s.opts.TLSTimeout)
+		versions, suites := s.enumTLS(ctx, enum, t.host, t.ip, t.port)
 		certs[i] = &TLSCert{
-			Host:              t.host,
-			IP:                t.ip,
-			Port:              t.port,
-			TLSVersion:        resp.Version,
-			Cipher:            resp.Cipher,
-			SubjectCN:         c.SubjectCN,
-			SubjectOrg:        c.SubjectOrg,
-			SANs:              c.SubjectAN,
-			IssuerCN:          c.IssuerCN,
-			IssuerOrg:         c.IssuerOrg,
-			Serial:            c.Serial,
-			NotBefore:         c.NotBefore,
-			NotAfter:          c.NotAfter,
-			Expired:           c.Expired,
-			SelfSigned:        c.SelfSigned,
-			Mismatched:        c.MisMatched,
-			Wildcard:          c.WildCardCert,
-			FingerprintSHA256: c.FingerprintHash.SHA256,
+			Host:               t.host,
+			IP:                 t.ip,
+			Port:               t.port,
+			TLSVersion:         resp.Version,
+			Cipher:             resp.Cipher,
+			SubjectCN:          c.SubjectCN,
+			SubjectOrg:         c.SubjectOrg,
+			SANs:               c.SubjectAN,
+			IssuerCN:           c.IssuerCN,
+			IssuerOrg:          c.IssuerOrg,
+			Serial:             c.Serial,
+			NotBefore:          c.NotBefore,
+			NotAfter:           c.NotAfter,
+			Expired:            c.Expired,
+			SelfSigned:         c.SelfSigned,
+			Mismatched:         c.MisMatched,
+			Wildcard:           c.WildCardCert,
+			FingerprintSHA256:  c.FingerprintHash.SHA256,
+			PQKeyExchange:      pq.keyExchange,
+			KeyAlgorithm:       pq.keyAlgorithm,
+			SignatureAlgorithm: pq.signatureAlgorithm,
+			TLSVersions:        versions,
+			CipherSuites:       suites,
 		}
 	})
 	if err := ctx.Err(); err != nil {

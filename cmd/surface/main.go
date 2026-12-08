@@ -81,6 +81,9 @@ Output:
                         buckets named after the domain (guesses names)
   --cloud-services      also look for Azure, Google Cloud, Microsoft 365 and
                         Okta resources named after the domain (guesses names)
+  --tls-ciphers         list every cipher suite each TLS endpoint accepts,
+                        per protocol version (about 1,000 handshakes per
+                        endpoint)
   --ports               also run the port scan (all 65535 TCP ports by default)
                         (not available in Windows ARM64 builds)
   --services            with --ports, identify the service on each open port
@@ -129,6 +132,7 @@ func runScan(args []string) int {
 		sfConfig  = fs.String("subfinder-config", "", "subfinder provider-config.yaml")
 		cloud     = fs.Bool("cloud-storage", false, "look for public cloud storage buckets named after the domain")
 		cloudSvcs = fs.Bool("cloud-services", false, "look for cloud resources named after the domain")
+		ciphers   = fs.Bool("tls-ciphers", false, "list the cipher suites each TLS endpoint accepts")
 		brute     = fs.Bool("subdomain-brute-force", false, "brute-force subdomains from a wordlist after subfinder")
 		wordlist  = fs.String("subdomain-wordlist", "", "wordlist for --subdomain-brute-force (default: built-in top 5,000)")
 		resolvers = fs.String("resolvers", "", "comma-separated DNS resolvers")
@@ -181,6 +185,7 @@ func runScan(args []string) int {
 		SubfinderCfg:        *sfConfig,
 		CloudStorage:        *cloud,
 		CloudServices:       *cloudSvcs,
+		TLSCiphers:          *ciphers,
 		SubdomainBruteforce: *brute,
 		SubdomainWordlist:   *wordlist,
 	}

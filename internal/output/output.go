@@ -123,9 +123,14 @@ func flatten(r *asm.Result) []record {
 	for _, c := range r.TLSCerts {
 		rows = append(rows, record{
 			Type: "certs", Host: c.Host, Port: c.Port, Field: "cert",
-			Value: fmt.Sprintf("subject=%s; issuer=%s; expires=%s%s",
-				c.SubjectCN, c.IssuerCN, c.NotAfter.Format("2006-01-02"), flagSuffix(c)),
+			Value: fmt.Sprintf("subject=%s; issuer=%s; expires=%s%s%s",
+				c.SubjectCN, c.IssuerCN, c.NotAfter.Format("2006-01-02"), pqcFields(c), flagSuffix(c)),
 		})
+		for _, cs := range c.CipherSuites {
+			for _, suite := range cs.Suites {
+				rows = append(rows, record{Type: "cipher", Host: c.Host, IP: c.IP, Port: c.Port, Field: cs.Version, Value: suite})
+			}
+		}
 	}
 	return rows
 }
@@ -268,7 +273,13 @@ func renderText(w io.Writer, r *asm.Result, c termui.Palette) error {
 			expires = "expires " + crt.NotAfter.Format("2006-01-02")
 		}
 		line("cert", fmt.Sprintf("%s:%d", crt.Host, crt.Port),
-			c.Cyan(crt.SubjectCN), c.Gray("issuer: "+crt.IssuerCN), c.Gray(expires), c.Red(certFlagList(crt)))
+			c.Cyan(crt.SubjectCN), c.Gray("issuer: "+crt.IssuerCN), c.Gray(expires), c.Gray(strings.Join(crt.TLSVersions, ",")),
+			pqcLabel(c, crt), c.Gray(crt.KeyAlgorithm), c.Red(certFlagList(crt)))
+		for _, cs := range crt.CipherSuites {
+			for _, suite := range cs.Suites {
+				line("cipher", fmt.Sprintf("%s:%d", crt.Host, crt.Port), c.Gray(cs.Version), suite)
+			}
+		}
 	}
 	return bw.err
 }
@@ -471,6 +482,18 @@ func certFlagList(c asm.TLSCert) string {
 	return strings.Join(f, ", ")
 }
 
+// pqcFields is a certificate's post-quantum details for csv/xml rows, e.g.
+// "; versions=tls12,tls13; pq_kex=X25519MLKEM768; key=ECDSA-P256; sig=ECDSA-SHA256".
+func pqcFields(c asm.TLSCert) string {
+	var b strings.Builder
+	for _, kv := range [][2]string{{"versions", strings.Join(c.TLSVersions, ",")}, {"pq_kex", c.PQKeyExchange}, {"key", c.KeyAlgorithm}, {"sig", c.SignatureAlgorithm}} {
+		if kv[1] != "" {
+			b.WriteString("; " + kv[0] + "=" + kv[1])
+		}
+	}
+	return b.String()
+}
+
 // ipInfoFields picks the organisation and location from ipinfo data.
 func ipInfoFields(data []byte) []string {
 	var m map[string]any
@@ -493,4 +516,14 @@ func bucketHost(u string) string {
 	}
 	host, _, _ := strings.Cut(u, "/")
 	return host
+}
+
+// pqcLabel shows the post-quantum key exchange group an endpoint accepted,
+// e.g. "pq: X25519MLKEM768", "pq: none" if it accepted none, or nothing if it
+// wasn't checked. It is reported, not graded.
+func pqcLabel(c termui.Palette, crt asm.TLSCert) string {
+	if crt.PQKeyExchange == "" {
+		return ""
+	}
+	return c.Magenta("pq: " + crt.PQKeyExchange)
 }

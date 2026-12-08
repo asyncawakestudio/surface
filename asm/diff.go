@@ -42,7 +42,8 @@ type CertDiff struct {
 }
 
 // CertChange is an endpoint (host:port) that presented a different
-// certificate in the newer scan.
+// certificate in the newer scan, or whose post-quantum key exchange, protocol
+// versions or cipher suites changed.
 type CertChange struct {
 	Before TLSCert `json:"before"`
 	After  TLSCert `json:"after"`
@@ -104,7 +105,7 @@ func Compare(prev, cur *Result) Diff {
 		before[endpoint(c)] = c
 	}
 	for _, c := range cur.TLSCerts {
-		if old, ok := before[endpoint(c)]; ok && old.FingerprintSHA256 != c.FingerprintSHA256 {
+		if old, ok := before[endpoint(c)]; ok && (old.FingerprintSHA256 != c.FingerprintSHA256 || tlsChanged(old, c)) {
 			d.TLSCerts.Changed = append(d.TLSCerts.Changed, CertChange{Before: old, After: c})
 		}
 	}
@@ -145,4 +146,18 @@ func setDiff[T any](prev, cur []T, key func(T) string) SetDiff[T] {
 	slices.SortFunc(d.Added, byKey)
 	slices.SortFunc(d.Removed, byKey)
 	return d
+}
+
+// tlsChanged reports whether an endpoint's post-quantum key exchange,
+// protocol versions or cipher suites changed between two scans; each is
+// only compared when both scans recorded it.
+func tlsChanged(a, b TLSCert) bool {
+	if a.PQKeyExchange != "" && b.PQKeyExchange != "" && a.PQKeyExchange != b.PQKeyExchange {
+		return true
+	}
+	if len(a.TLSVersions) > 0 && len(b.TLSVersions) > 0 && !slices.Equal(a.TLSVersions, b.TLSVersions) {
+		return true
+	}
+	sameSuites := func(x, y TLSCipherSuites) bool { return x.Version == y.Version && slices.Equal(x.Suites, y.Suites) }
+	return len(a.CipherSuites) > 0 && len(b.CipherSuites) > 0 && !slices.EqualFunc(a.CipherSuites, b.CipherSuites, sameSuites)
 }

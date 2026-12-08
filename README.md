@@ -47,6 +47,9 @@ Output:
                         buckets named after the domain (guesses names)
   --cloud-services      also look for Azure, Google Cloud, Microsoft 365 and
                         Okta resources named after the domain (guesses names)
+  --tls-ciphers         list every cipher suite each TLS endpoint accepts,
+                        per protocol version (about 1,000 handshakes per
+                        endpoint)
   --ports               also run the port scan (all 65535 TCP ports by default)
                         (not available in Windows ARM64 builds)
   --services            with --ports, identify the service on each open port
@@ -96,7 +99,8 @@ On a terminal it's coloured; progress goes to stderr:
 [port] 203.0.113.5:443 [tcp] [http/tls nginx 1.25.3]
 [web] https://www.example.com [200] [Example] [Nginx:1.25.3,WordPress:6.4.1] [cloudfront]
 [vuln] 203.0.113.5:443 [CVE-2023-44487] [high] [7.5] [http/tls nginx 1.25.3] [KEV] [HTTP/2 Rapid Reset]
-[cert] www.example.com:443 [www.example.com] [issuer: R3] [expires 2026-12-01]
+[cert] www.example.com:443 [www.example.com] [issuer: R3] [expires 2026-12-01] [tls12,tls13] [pq: X25519MLKEM768] [ECDSA-P256]
+[cipher] www.example.com:443 [tls12] [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256]
 ```
 
 The `syn` port scan sends raw packets, so it needs root (or `CAP_NET_RAW`)
@@ -192,6 +196,47 @@ fingerprints, e.g. `WordPress 6.4.1`) and the CDN or WAF in front of it.
 - One row per site: an IP and port often serve several hosts.
 - Redirects are not followed, so a `301` shows where it points.
 - Turn it off with `--skip web`.
+
+### Certificates, TLS versions, ciphers and post-quantum TLS (on by default)
+
+Connects to each host's TLS ports (443, plus HTTPS ports from the web stage
+and TLS ports found by `--services`) with
+[tlsx](https://github.com/projectdiscovery/tlsx) and records the leaf
+certificate, the TLS version and cipher suite negotiated, and every protocol
+version the endpoint accepts (`tls_versions`: `ssl30`, `tls10`, `tls11`,
+`tls12`, `tls13`; one handshake each).
+
+With `--tls-ciphers` (opt-in), it also lists every cipher suite the endpoint
+accepts for each of those versions (`cipher_suites`, IANA names), one
+`[cipher]` line per suite in the txt report:
+
+- **SSL 3.0 to TLS 1.2:** each of about 340 suites (ECDHE, DHE, RSA, 3DES,
+  RC4, CBC, export, NULL...) is offered alone, with ztls.
+- **TLS 1.3:** `TLS_AES_128_GCM_SHA256`, `TLS_AES_256_GCM_SHA384` and
+  `TLS_CHACHA20_POLY1305_SHA256` are each offered alone; the two rare CCM
+  suites aren't checked.
+- **Cost:** about a thousand handshakes per endpoint, which servers may log
+  or rate-limit.
+
+Each endpoint is also checked for post-quantum key exchange, the first step
+of NSA's December 2026 advisory and CNSA 2.0: one TLS 1.3 handshake offering
+only ML-KEM groups (`MLKEM1024`, `SecP384r1MLKEM1024`, `X25519MLKEM768`,
+`SecP256r1MLKEM768`), then, if the server refuses, a classical one.
+
+| Field | Means |
+|-------|-------|
+| `pq_key_exchange` | the ML-KEM group the server chose; `none` if it refused them all (no TLS 1.3, or no ML-KEM); empty if it couldn't be reached |
+| `key_algorithm` | the certificate's key, e.g. `RSA-2048`, `ECDSA-P256`, `ML-DSA-87` |
+| `signature_algorithm` | the certificate's signature, e.g. `SHA256-RSA`, `ML-DSA-87` |
+
+All of this is reported, not graded: whether an endpoint meets a policy
+(e.g. no TLS 1.0/1.1, no CBC or RSA key exchange, or CNSA 2.0's ML-KEM-1024
+and ML-DSA-87) is left to whatever consumes it.
+`asm.Compare` lists an endpoint whose `pq_key_exchange`, `tls_versions` or
+`cipher_suites` changed between two scans that both recorded them.
+
+- Only direct TLS is checked, not STARTTLS.
+- Turn it off with `--skip certs`.
 
 ### Vulnerabilities (`--vulns`)
 
