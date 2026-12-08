@@ -3,7 +3,7 @@
 surface discovers a domain's external attack surface: the hosts it exposes,
 what runs on them and how they are configured. This document describes how
 the module is put together and the rules its code follows. For how to use it,
-see the [README](../README.md).
+see [DOCS.md](DOCS.md).
 
 ## Goals
 
@@ -187,5 +187,5 @@ To add a check:
 3. Teach `Compare` how to diff it, keyed by identity, only when both scans
    ran it.
 4. Wire the flag through `internal/scan.Params`, the CLI and the MCP schema,
-   render it in `internal/output`, and document it in the README.
+   render it in `internal/output`, and document it in `docs/DOCS.md`.
 5. Test it offline against a local server.
