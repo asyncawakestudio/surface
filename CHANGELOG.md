@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/asyncawakestudio/surface/compare/v0.5.0...v0.6.0) (2026-12-31)
+
+
+### Features
+
+* **asm:** classify classical TLS/cert crypto against NSA Dec 2026 PQC migration tiers ([#38](https://github.com/asyncawakestudio/surface/issues/38)) ([68896bc](https://github.com/asyncawakestudio/surface/commit/68896bcf12e5828177b00afa9ec03f068f4ed751))
+
+
+### Chores
+
+* **docs:** add discovery roadmap ([#34](https://github.com/asyncawakestudio/surface/issues/34)) ([11abdba](https://github.com/asyncawakestudio/surface/commit/11abdbab4b4f2a7c5206ba274adc9fd5f0ccd2ab))
+* **docs:** add FUNDING.yml with Razorpay donation link ([#36](https://github.com/asyncawakestudio/surface/issues/36)) ([d626b4c](https://github.com/asyncawakestudio/surface/commit/d626b4c796bfa68f847faa45345df282e4018aa8))
+
 ## [0.5.0](https://github.com/asyncawakestudio/surface/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 
