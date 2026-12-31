@@ -153,6 +153,10 @@ type TLSCert struct {
 	// "X25519MLKEM768" or "MLKEM1024"; PQNone if it refused them all; empty
 	// if it couldn't be checked.
 	PQKeyExchange string `json:"pq_key_exchange,omitempty"`
+	// ClassicalKeyExchange is the classical key exchange group the endpoint
+	// negotiated on the fallback handshake, e.g. "X25519" or "P-256"; set only
+	// when PQKeyExchange is PQNone, so a classical group can be named and tiered.
+	ClassicalKeyExchange string `json:"classical_key_exchange,omitempty"`
 	// KeyAlgorithm is the certificate's public key, e.g. "RSA-2048",
 	// "ECDSA-P256" or "ML-DSA-87".
 	KeyAlgorithm string `json:"key_algorithm,omitempty"`
