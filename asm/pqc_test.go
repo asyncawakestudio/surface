@@ -71,3 +71,31 @@ func TestComparePQChange(t *testing.T) {
 		t.Errorf("unchecked: got %d changes, want 0", len(d.TLSCerts.Changed))
 	}
 }
+
+func TestCryptoMigrationFlags(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		cert TLSCert
+		want []string
+	}{
+		{"p256 key classical kex", TLSCert{KeyAlgorithm: "ECDSA-P256", PQKeyExchange: PQNone, ClassicalKeyExchange: "X25519"}, []string{"migrate-soon:ECDSA-P256", "classical-kex:X25519"}},
+		{"ed25519 key", TLSCert{KeyAlgorithm: "Ed25519", PQKeyExchange: "MLKEM1024"}, []string{"migrate-soon:Ed25519"}},
+		{"dsa key and sig", TLSCert{KeyAlgorithm: "DSA", SignatureAlgorithm: "DSA-SHA256", PQKeyExchange: "MLKEM1024"}, []string{"migrate-now:DSA", "migrate-now:DSA-SHA256"}},
+		{"below cnsa2", TLSCert{KeyAlgorithm: "RSA-2048", PQKeyExchange: "X25519MLKEM768"}, []string{"below-cnsa2:X25519MLKEM768"}},
+		{"classical kex unknown curve", TLSCert{KeyAlgorithm: "RSA-2048", PQKeyExchange: PQNone}, []string{"classical-kex"}},
+		{"all good", TLSCert{KeyAlgorithm: "ECDSA-P384", SignatureAlgorithm: "ECDSA-SHA384", PQKeyExchange: "MLKEM1024"}, nil},
+		{"rsa cnsa2", TLSCert{KeyAlgorithm: "RSA-3072", PQKeyExchange: "SecP384r1MLKEM1024"}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := tc.cert.CryptoMigrationFlags()
+			if len(got) != len(tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+			for i := range got {
+				if got[i] != tc.want[i] {
+					t.Fatalf("got %v, want %v", got, tc.want)
+				}
+			}
+		})
+	}
+}

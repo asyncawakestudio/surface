@@ -479,6 +479,8 @@ func certFlagList(c asm.TLSCert) string {
 	if c.Mismatched {
 		f = append(f, "mismatched")
 	}
+	// Post-quantum migration tiers from the Dec 2026 USG/NSA joint statement.
+	f = append(f, c.CryptoMigrationFlags()...)
 	return strings.Join(f, ", ")
 }
 
