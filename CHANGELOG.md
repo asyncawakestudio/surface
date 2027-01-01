@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.6.1](https://github.com/asyncawakestudio/surface/compare/v0.6.0...v0.6.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** bump go.opentelemetry.io/otel from 1.39.0 to 1.41.0 ([#46](https://github.com/asyncawakestudio/surface/issues/46)) ([047fa8d](https://github.com/asyncawakestudio/surface/commit/047fa8d92106ccfbdab2a87c8094caf8fa77d296))
+* **deps:** bump go.opentelemetry.io/otel/trace from 1.41.0 to 1.47.0 ([#47](https://github.com/asyncawakestudio/surface/issues/47)) ([0c90c96](https://github.com/asyncawakestudio/surface/commit/0c90c9657abe48f5f0a0f0c43fc5f04693547862))
+* **deps:** bump the go-modules group across 1 directory with 9 updates ([#42](https://github.com/asyncawakestudio/surface/issues/42)) ([51bf516](https://github.com/asyncawakestudio/surface/commit/51bf516d6c1f254fa016f738b05a97e01484e580))
+* **security:** remediate AppSec findings ([#45](https://github.com/asyncawakestudio/surface/issues/45)) ([1326f9c](https://github.com/asyncawakestudio/surface/commit/1326f9c30a13b20dab97a25243e707d1ef992aef))
+
+
+### Chores
+
+* **ci:** sign release artifacts with keyless cosign ([#44](https://github.com/asyncawakestudio/surface/issues/44)) ([2ca7e24](https://github.com/asyncawakestudio/surface/commit/2ca7e240fc8edbfd8652804399b704ea2859c394))
+* **docs:** add source-code AppSec assessment skill ([#39](https://github.com/asyncawakestudio/surface/issues/39)) ([d1a5147](https://github.com/asyncawakestudio/surface/commit/d1a5147eced88cf7c4f2b0f62f031882bf006e34))
+* **security:** add AppSec assessment, security docs and CI scans ([#41](https://github.com/asyncawakestudio/surface/issues/41)) ([9741939](https://github.com/asyncawakestudio/surface/commit/9741939a7c5ab23274907df5b61175446319cff0))
+* **security:** re-run AppSec assessment (OWASP 2021) ([#43](https://github.com/asyncawakestudio/surface/issues/43)) ([a3aaddb](https://github.com/asyncawakestudio/surface/commit/a3aaddb780ba772e1797a5a51dbee30d445f2d42))
+
 ## [0.6.0](https://github.com/asyncawakestudio/surface/compare/v0.5.0...v0.6.0) (2026-12-31)
 
 
