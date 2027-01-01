@@ -34,6 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Needed for keyless cosign signing via the GitHub Actions OIDC token.
+      id-token: write
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -43,6 +45,8 @@ jobs:
       - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
+
+      - uses: sigstore/cosign-installer@v3
 
       - uses: goreleaser/goreleaser-action@v7.3.0
         with:

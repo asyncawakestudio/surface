@@ -33,6 +33,26 @@ archives:
 checksum:
   name_template: checksums.txt
 
+# Keyless Sigstore signing of the checksum file (which covers every artifact by
+# its hash). Uses the GitHub Actions OIDC token via Fulcio/Rekor — no secret
+# keys. Verify with:
+#   cosign verify-blob --certificate checksums.txt.pem \
+#     --signature checksums.txt.sig \
+#     --certificate-identity-regexp 'https://github.com/asyncawakestudio/surface/.*' \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+#     checksums.txt
+signs:
+  - cmd: cosign
+    artifacts: checksum
+    output: true
+    certificate: "${artifact}.pem"
+    args:
+      - sign-blob
+      - "--output-certificate=${certificate}"
+      - "--output-signature=${signature}"
+      - "${artifact}"
+      - "--yes"
+
 # Release notes come from release-please; GoReleaser only uploads artifacts.
 changelog:
   disable: true
