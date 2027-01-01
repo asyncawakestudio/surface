@@ -135,6 +135,18 @@ func flatten(r *asm.Result) []record {
 	return rows
 }
 
+// csvSafe prefixes cells starting with = + - @ tab or CR to stop spreadsheet formula injection.
+func csvSafe(s string) string {
+	if s == "" {
+		return s
+	}
+	switch s[0] {
+	case '=', '+', '-', '@', '\t', '\r':
+		return "'" + s
+	}
+	return s
+}
+
 func renderCSV(w io.Writer, r *asm.Result) error {
 	cw := csv.NewWriter(w)
 	if err := cw.Write([]string{"type", "host", "ip", "port", "field", "value"}); err != nil {
@@ -145,7 +157,8 @@ func renderCSV(w io.Writer, r *asm.Result) error {
 		if rec.Port != 0 {
 			port = strconv.Itoa(rec.Port)
 		}
-		if err := cw.Write([]string{rec.Type, rec.Host, rec.IP, port, rec.Field, rec.Value}); err != nil {
+		// Neutralise formula injection in attacker-controlled scan data.
+		if err := cw.Write([]string{rec.Type, csvSafe(rec.Host), rec.IP, port, csvSafe(rec.Field), csvSafe(rec.Value)}); err != nil {
 			return err
 		}
 	}

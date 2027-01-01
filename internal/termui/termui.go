@@ -30,10 +30,26 @@ func ColorFor(f *os.File) bool {
 }
 
 func (p Palette) wrap(code, s string) string {
+	// Strip control chars from untrusted scan data so it can't inject terminal escapes.
+	s = stripControl(s)
 	if !p.On || s == "" {
 		return s
 	}
 	return "\x1b[" + code + "m" + s + "\x1b[0m"
+}
+
+// stripControl removes C0/C1 control characters, DEL and invalid runes (keeping tab).
+func stripControl(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\t':
+			return r
+		case r < 0x20 || r == 0x7f || (r >= 0x80 && r <= 0x9f) || r == '\ufffd':
+			return -1
+		default:
+			return r
+		}
+	}, s)
 }
 
 func (p Palette) Bold(s string) string    { return p.wrap("1", s) }

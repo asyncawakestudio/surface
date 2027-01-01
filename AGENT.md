@@ -13,7 +13,8 @@
 1. Update the relevant file based on the code changes in every pull request.
 1. Comment idiomatically for Go: a doc comment on every package, exported type,
    function and constant, and a `//` comment explaining any non-obvious logic —
-   why, not what. If a piece of code has no reason, remove it.
+   why, not what. Keep comments short — prefer a single line. If a piece of code
+   has no reason, remove it.
 1. If you encounter something which is not included in `AGENT.md` or
    `README.md`, stop and ask first. Once you have received approval, update the
    `AGENT.md` and `README.md` accordingly.

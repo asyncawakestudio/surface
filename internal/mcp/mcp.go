@@ -15,6 +15,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/asyncawakestudio/surface/internal/scan"
@@ -23,6 +24,9 @@ import (
 const (
 	protocolVersion = "2024-11-05"
 	serverName      = "surface"
+
+	// maxConcurrentScans caps simultaneous scans so a caller can't exhaust host resources.
+	maxConcurrentScans = 4
 )
 
 // Serve answers MCP requests from in on out until in ends, then waits for
@@ -32,7 +36,7 @@ func Serve(in io.Reader, out io.Writer, version string) error {
 	log.SetOutput(os.Stderr)
 	log.SetPrefix("surface mcp: ")
 
-	srv := &server{out: bufio.NewWriter(out), version: version}
+	srv := &server{out: bufio.NewWriter(out), version: version, scanSlots: make(chan struct{}, maxConcurrentScans)}
 	if err := srv.serve(in); err != nil && err != io.EOF {
 		return err
 	}
@@ -77,6 +81,8 @@ type server struct {
 	mu       sync.Mutex
 	inflight map[string]context.CancelFunc // by request ID, for cancellation
 	wg       sync.WaitGroup
+
+	scanSlots chan struct{} // bounds concurrent scans
 }
 
 func (s *server) serve(r io.Reader) error {
@@ -168,6 +174,34 @@ func (s *server) cancel(params json.RawMessage) {
 	}
 }
 
+// acquireScanSlot takes a concurrency slot without blocking; false if at capacity.
+func (s *server) acquireScanSlot() bool {
+	select {
+	case s.scanSlots <- struct{}{}:
+		return true
+	default:
+		return false
+	}
+}
+
+// releaseScanSlot returns a concurrency slot.
+func (s *server) releaseScanSlot() { <-s.scanSlots }
+
+// domainAllowed reports whether domain equals or is a subdomain of an allowlist entry; empty denies all.
+func domainAllowed(domain, allowlist string) bool {
+	domain = strings.ToLower(strings.TrimSpace(domain))
+	if domain == "" {
+		return false
+	}
+	for _, entry := range strings.Split(allowlist, ",") {
+		entry = strings.ToLower(strings.TrimSpace(entry))
+		if entry != "" && (domain == entry || strings.HasSuffix(domain, "."+entry)) {
+			return true
+		}
+	}
+	return false
+}
+
 // --- tools ---
 
 var tools = []map[string]any{{
@@ -241,12 +275,22 @@ func (s *server) handleToolCall(ctx context.Context, req *request) {
 		s.reply(req, toolError("domain is required"))
 		return
 	}
+	// Fail closed: only scan operator-allowlisted domains, so a caller can't hit arbitrary hosts.
+	if !domainAllowed(a.Domain, os.Getenv("SURFACE_ALLOWED_DOMAINS")) {
+		s.reply(req, toolError("domain not permitted; set SURFACE_ALLOWED_DOMAINS on the server"))
+		return
+	}
 	if !a.Ports && (a.PortType != "" || a.PortSpec != "" || a.PortRate != 0 || a.Services) {
 		s.reply(req, toolError("port_type, port_spec, port_rate and services require ports: true"))
 		return
 	}
 	if !a.Services && a.ServiceProbes != "" {
 		s.reply(req, toolError("service_probes requires services: true"))
+		return
+	}
+	// Reject caller-supplied server file paths: they enable local file read and DNS exfiltration.
+	if a.SubdomainWordlist != "" || a.ServiceProbes != "" || a.SubfinderConfig != "" {
+		s.reply(req, toolError("subdomain_wordlist, service_probes and subfinder_config cannot be set over MCP; configure them on the server"))
 		return
 	}
 
@@ -280,6 +324,12 @@ func (s *server) handleToolCall(ctx context.Context, req *request) {
 		return
 	}
 
+	// Bound concurrent scans so a caller can't exhaust host resources.
+	if !s.acquireScanSlot() {
+		s.reply(req, toolError("server busy: too many concurrent scans"))
+		return
+	}
+	defer s.releaseScanSlot()
 	res, err := scan.Run(ctx, p, nil, nil)
 	if ctx.Err() != nil {
 		return // cancelled: the spec says not to respond
