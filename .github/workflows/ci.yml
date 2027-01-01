@@ -47,6 +47,18 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      # Dependency and static security scans. Report-only for now: gosec flags
+      # the intentional InsecureSkipVerify in the TLS-inspection paths, and open
+      # items are tracked in docs/security-appsec-report.md. Remove
+      # continue-on-error to make these gate once those are resolved.
+      - name: Vulnerability scan (govulncheck)
+        continue-on-error: true
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+      - name: Security scan (gosec)
+        continue-on-error: true
+        run: go run github.com/securego/gosec/v2/cmd/gosec@latest ./...
+
       - name: Test
         run: go test -race -count=1 ./...
 
