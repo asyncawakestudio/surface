@@ -25,6 +25,8 @@
      (no version bump)
    - The `scope` must match a sub-task ID from the Roadmap (`docs/ROADMAP.md`),
      e.g. `feat(tls/ciphers): enumerate accepted cipher suites`.
+   - The pull request title uses the same prefix and scope convention as its
+     commits, e.g. `feat(tls/ciphers): enumerate accepted cipher suites`.
 1. **PR scoping:** Every pull request must map to a single sub-task from
    `docs/ROADMAP.md`. If a Roadmap item is too broad or ambiguous to be a
    single PR, break it into concrete sub-tasks in the Roadmap first (with an ID
