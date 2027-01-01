@@ -10,7 +10,7 @@ tool_calls: [Bash, Read, Write, Edit, Agent]
 # Source Code Application Security Assessment
 
 Perform a source code AppSec assessment when the application owner requests one.
-Follow OWASP, NIST, PTES and MITRE frameworks. Document every finding in the
+Follow the OWASP Top 10 (2025), NIST, PTES and MITRE frameworks. Document every finding in the
 format defined in the README under Technology > Design > Security > Source Code
 Application Security Assessment Guidelines.
 
@@ -77,7 +77,7 @@ Use this exact format for every finding:
 ```markdown
 ### [FINDING-ID] Finding Name
 
-**OWASP:** Top 10 category, e.g. A03:2021 Injection
+**OWASP:** Top 10 category, e.g. A05:2025 Injection
 
 **Observation:** One-line description of what was found in the source code.
 
@@ -100,7 +100,7 @@ curl -X POST https://target/api/v1/endpoint \
 + new line
 
 **References:**
-- OWASP: https://owasp.org/Top10/A0X_YYYY
+- OWASP: https://owasp.org/Top10/2025/ (the A0X:2025 category page)
 - NIST: SP 800-53 control ID (e.g. SI-10, AC-3)
 - PTES: section reference
 
@@ -158,7 +158,7 @@ List every tool used (manual review, npm audit, grep scan, trivy, semgrep, etc.)
 with version numbers and what each covered. Note any tools attempted but
 unavailable.
 
-## Appendix B — OWASP Top 10 (2021) Coverage Matrix
+## Appendix B — OWASP Top 10 (2025) Coverage Matrix
 
 For each of the ten OWASP categories (A01–A10), list which findings map to it
 or state "None" with a one-line justification.

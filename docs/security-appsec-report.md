@@ -2,7 +2,7 @@
 
 **Target:** `github.com/asyncawakestudio/surface` (the open-source discovery engine / CLI)
 **Assessment date:** 2027-01-01 (second pass — line-by-line source review)
-**Framework:** OWASP Top 10 **2021**, NIST SP 800-53 rev5, PTES, MITRE CWE.
+**Framework:** OWASP Top 10 **2025**, NIST SP 800-53 rev5, PTES, MITRE CWE.
 **Methodology:** Line-by-line manual review of every non-test Go file (~6,200 LOC across `asm/`, `cmd/`, `internal/`). Automated scanners could not run in the assessment environment (see Appendix A); findings are from manual review and re-validated against the current source.
 
 ## Executive summary
@@ -29,7 +29,7 @@ No Critical or High findings. SURF-001/002/003 require running `surface mcp` for
 
 ### [SURF-001] MCP `scan` tool reads caller-controlled filesystem paths; enables local file read and DNS exfiltration
 
-**OWASP:** A01:2021 Broken Access Control (with A10:2021 SSRF as the exfiltration channel)
+**OWASP:** A01:2025 Broken Access Control (SSRF — folded into A01 in the 2025 edition — is the exfiltration channel)
 
 **Observation:** The MCP `scan` tool accepts `subdomain_wordlist`, `service_probes` and `subfinder_config` as caller-supplied paths and opens them on the server filesystem with no confinement (`asm/subdomains_brute.go:92` `os.Open(s.opts.SubdomainWordlist)`). With `subdomain_brute_force: true`, each wordlist line matching a DNS-label regex (`wordlistLabelRe`, `asm/subdomains_brute.go:24`, accepting `[a-z0-9_-]`, ≤63 chars/label) is queried as `<line>.<domain>` via the caller-controlled `resolvers` (`asm/dns.go:131-132` returns `s.opts.Resolvers` as-is).
 
@@ -66,7 +66,7 @@ printf '%s\n' \
 ```
 
 **References:**
-- OWASP: https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+- OWASP: https://owasp.org/Top10/2025/ (A01:2025 Broken Access Control)
 - NIST: SP 800-53 AC-3, AC-6, SC-7
 - PTES: Vulnerability Analysis
 
@@ -79,7 +79,7 @@ printf '%s\n' \
 
 ### [SURF-002] MCP `scan` tool performs no target authorization (SSRF / internal port-scan proxy)
 
-**OWASP:** A10:2021 Server-Side Request Forgery
+**OWASP:** A01:2025 Broken Access Control (SSRF was consolidated into A01 in the 2025 edition)
 
 **Observation:** The MCP `scan` tool runs DNS, HTTP and — with `ports: true` — TCP port scans against the caller-supplied `domain`/resolved hosts, with caller control over `resolvers`, `port_spec` (`"-"` = all ports) and `port_rate`. `internal/mcp/mcp.go` and `internal/scan` enforce parameter *consistency* (`Validate`, `ApplySkips`) but no *authorization* on the target; the only restraint is a prose warning in the tool description.
 
@@ -115,7 +115,7 @@ printf '%s\n' \
 ```
 
 **References:**
-- OWASP: https://owasp.org/Top10/A10_2021-Server-Side_Request_Forgery_%28SSRF%29/
+- OWASP: https://owasp.org/Top10/2025/ (A01:2025 Broken Access Control)
 - NIST: SP 800-53 SC-7, AC-4
 - PTES: Threat Modeling
 
@@ -128,7 +128,7 @@ printf '%s\n' \
 
 ### [SURF-005] CSV report is written without formula-injection neutralisation
 
-**OWASP:** A03:2021 Injection
+**OWASP:** A05:2025 Injection
 
 **Observation:** `renderCSV` (`internal/output/output.go:138`) writes flattened records through `encoding/csv` with no neutralisation of spreadsheet formula triggers. Many record values are attacker-controlled scan data: TLS `SubjectCN`/`IssuerCN` (`flatten` cert rows), HTTP titles/tech (`webDetails`), detected-service product/banner (`serviceDetails`), and bucket URLs. Go's `csv` quotes fields containing delimiters but does not prefix-escape a leading `=`, `+`, `-`, `@`, tab or CR.
 
@@ -172,7 +172,7 @@ grep -nE '^|,|"' results.csv | grep -E '[=+@-]' | head
 ```
 
 **References:**
-- OWASP: https://owasp.org/Top10/A03_2021-Injection/
+- OWASP: https://owasp.org/Top10/2025/ (A05:2025 Injection)
 - NIST: SP 800-53 SI-10 (Information Input Validation)
 - PTES: Vulnerability Analysis
 
@@ -185,7 +185,7 @@ grep -nE '^|,|"' results.csv | grep -E '[=+@-]' | head
 
 ### [SURF-003] MCP server places no cap on concurrent scans
 
-**OWASP:** A04:2021 Insecure Design
+**OWASP:** A06:2025 Insecure Design
 
 **Observation:** Each `tools/call` spawns a scan in its own goroutine tracked by a `WaitGroup` (`internal/mcp/mcp.go`, `inflight`/`wg`), with no limit on simultaneous in-flight scans. Each scan is resource-intensive (DNS floods, HTTP probes, optional full port scans). The MCP server has no authentication.
 
@@ -218,7 +218,7 @@ grep -nE '^|,|"' results.csv | grep -E '[=+@-]' | head
 (backed by a buffered channel `scanSlots chan struct{}` sized to the allowed maximum, initialised in `Serve`.)
 
 **References:**
-- OWASP: https://owasp.org/Top10/A04_2021-Insecure_Design/
+- OWASP: https://owasp.org/Top10/2025/ (A06:2025 Insecure Design)
 - NIST: SP 800-53 SC-5 (Denial-of-Service Protection)
 - PTES: Vulnerability Analysis
 
@@ -231,7 +231,7 @@ grep -nE '^|,|"' results.csv | grep -E '[=+@-]' | head
 
 ### [SURF-006] Terminal report emits untrusted scan data without stripping control/escape sequences
 
-**OWASP:** A03:2021 Injection
+**OWASP:** A05:2025 Injection
 
 **Observation:** The txt renderer (`internal/output/output.go`, `line()` / `b.WriteString`, ~lines 180-285) writes attacker-controlled values — TLS `SubjectCN`, HTTP titles, detected-service banners, DNS values, bucket URLs — straight to the terminal, interleaved with its own ANSI colour codes (`internal/termui/termui.go:36` `"\x1b[" + code + "m"`). No control-character or escape-sequence stripping is applied to the untrusted values (the only transforms found are `strings.TrimSpace`/`ReplaceAll` for layout).
 
@@ -267,7 +267,7 @@ surface victim-scanned-target.example
 (apply `safeTerm` to each untrusted field — cert CN/issuer, web title/tech, service product/banner, DNS value, bucket URL — in `flatten`/the txt `line` calls; the renderer's own labels and ANSI codes stay unaffected.)
 
 **References:**
-- OWASP: https://owasp.org/Top10/A03_2021-Injection/
+- OWASP: https://owasp.org/Top10/2025/ (A05:2025 Injection)
 - NIST: SP 800-53 SI-10
 - PTES: Vulnerability Analysis
 
@@ -280,7 +280,7 @@ surface victim-scanned-target.example
 
 ### [SURF-004] TLS certificate verification disabled in certificate/cipher inspection
 
-**OWASP:** A02:2021 Cryptographic Failures (reviewed; assessed as intentional)
+**OWASP:** A04:2025 Cryptographic Failures (reviewed; assessed as intentional)
 
 **Observation:** `asm/pqc.go:75` and `asm/tlsenum.go:118` set `InsecureSkipVerify: true`, each annotated `//nolint:gosec // inspecting what the server offers, not trusting it`.
 
@@ -297,7 +297,7 @@ surface victim-scanned-target.example
 **Patch:** None — intentional and documented; no code change recommended.
 
 **References:**
-- OWASP: https://owasp.org/Top10/A02_2021-Cryptographic_Failures/
+- OWASP: https://owasp.org/Top10/2025/ (A04:2025 Cryptographic Failures)
 - NIST: SP 800-53 SC-8, SC-23
 - PTES: Vulnerability Analysis
 
@@ -320,20 +320,20 @@ surface victim-scanned-target.example
 
 Automated SAST/SCA (govulncheck, gosec) is wired into CI as report-only steps, where the toolchain and registries are reachable; this assessment's findings do not depend on them.
 
-## Appendix B — OWASP Top 10 (2021) Coverage Matrix
+## Appendix B — OWASP Top 10 (2025) Coverage Matrix
 
 | Category | Findings | Notes |
 |---|---|---|
-| A01 Broken Access Control | SURF-001 | MCP accepts caller-controlled server file paths; no target authorization (also SURF-002) |
-| A02 Cryptographic Failures | SURF-004 | `InsecureSkipVerify` reviewed; intentional for TLS inspection; no secrets transmitted over inspection connections |
-| A03 Injection | SURF-005, SURF-006 | Untrusted scan data written to CSV (formula injection) and terminal (escape-sequence injection) without neutralisation. No SQL/shell/template injection: no `os/exec` in first-party code; subprocessing delegated to vendored libraries |
-| A04 Insecure Design | SURF-003 | Unbounded concurrent scans in the MCP server |
-| A05 Security Misconfiguration | None | No debug endpoints, default credentials or permissive CORS in first-party code |
-| A06 Vulnerable & Outdated Components | None confirmed | Dependency CVE scan (govulncheck) could not run here — see Appendix A; runs report-only in CI |
-| A07 Identification & Authentication Failures | None | No user-auth surface; the MCP stdio server has no session/credential model by design |
-| A08 Software & Data Integrity Failures | None | No unsafe deserialization of untrusted data in first-party code; results are encoded output |
-| A09 Security Logging & Monitoring Failures | None | API tokens are not logged; logs go to stderr, off the MCP stdio protocol channel |
-| A10 Server-Side Request Forgery | SURF-002 (with SURF-001) | MCP scan target and resolvers are caller-controlled with no allowlist |
+| A01 Broken Access Control | SURF-001, SURF-002 | Caller-controlled server file paths, and — since 2025 folded SSRF into A01 — the unauthorized scan targets and resolvers |
+| A02 Security Misconfiguration | None | No debug endpoints, default credentials or permissive CORS in first-party code |
+| A03 Software Supply Chain Failures | None confirmed | Dependency CVE scan (govulncheck) could not run here — see Appendix A; runs report-only in CI |
+| A04 Cryptographic Failures | SURF-004 | `InsecureSkipVerify` reviewed; intentional for TLS inspection; no secrets transmitted over inspection connections |
+| A05 Injection | SURF-005, SURF-006 | Untrusted scan data written to CSV (formula injection) and terminal (escape-sequence injection) without neutralisation. No SQL/shell/template injection: no `os/exec` in first-party code |
+| A06 Insecure Design | SURF-003 | Unbounded concurrent scans in the MCP server |
+| A07 Authentication Failures | None | No user-auth surface; the MCP stdio server has no session/credential model by design |
+| A08 Software or Data Integrity Failures | None | No unsafe deserialization of untrusted data in first-party code; results are encoded output |
+| A09 Security Logging & Alerting Failures | None | API tokens are not logged; logs go to stderr, off the MCP stdio protocol channel |
+| A10 Mishandling of Exceptional Conditions | None | Go error handling reviewed; errors are returned and surfaced, not swallowed into unsafe states |
 
 ## Appendix C — NIST SP 800-53 rev5 Control Mapping
 
