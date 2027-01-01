@@ -19,7 +19,7 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: googleapis/release-please-action@v5
+      - uses: googleapis/release-please-action@v5.0.4
         id: release
         with:
           config-file: .github/release-please/config.json
@@ -34,6 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Needed for keyless cosign signing via the GitHub Actions OIDC token.
+      id-token: write
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -43,6 +45,8 @@ jobs:
       - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
+
+      - uses: sigstore/cosign-installer@v3.10.1
 
       - uses: goreleaser/goreleaser-action@v7.3.0
         with:
