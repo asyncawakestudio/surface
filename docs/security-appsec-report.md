@@ -37,7 +37,7 @@ No Critical or High findings. SURF-001/002/003 require running `surface mcp` for
 
 **Severity:** Medium
 
-**Status:** Open
+**Status:** Fixed
 
 **Steps to reproduce:**
 ```bash
@@ -87,7 +87,7 @@ printf '%s\n' \
 
 **Severity:** Medium
 
-**Status:** Open
+**Status:** Fixed
 
 **Steps to reproduce:**
 ```bash
@@ -136,7 +136,7 @@ printf '%s\n' \
 
 **Severity:** Medium
 
-**Status:** Open
+**Status:** Fixed
 
 **Steps to reproduce:**
 ```bash
@@ -193,7 +193,7 @@ grep -nE '^|,|"' results.csv | grep -E '[=+@-]' | head
 
 **Severity:** Low
 
-**Status:** Open
+**Status:** Fixed
 
 **Steps to reproduce:**
 ```bash
@@ -239,7 +239,7 @@ grep -nE '^|,|"' results.csv | grep -E '[=+@-]' | head
 
 **Severity:** Low
 
-**Status:** Open
+**Status:** Fixed
 
 **Steps to reproduce:**
 ```bash
