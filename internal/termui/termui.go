@@ -30,10 +30,7 @@ func ColorFor(f *os.File) bool {
 }
 
 func (p Palette) wrap(code, s string) string {
-	// Strip control characters from untrusted scan data (HTTP titles,
-	// certificate subjects, service banners) so a scanned host cannot inject
-	// terminal escape sequences into the report. Done before the On check so
-	// plain (no-colour) output is neutralised too.
+	// Strip control chars from untrusted scan data so it can't inject terminal escapes.
 	s = stripControl(s)
 	if !p.On || s == "" {
 		return s
@@ -41,13 +38,13 @@ func (p Palette) wrap(code, s string) string {
 	return "\x1b[" + code + "m" + s + "\x1b[0m"
 }
 
-// stripControl removes C0/C1 control characters and DEL (keeping tab) from s.
+// stripControl removes C0/C1 control characters, DEL and invalid runes (keeping tab).
 func stripControl(s string) string {
 	return strings.Map(func(r rune) rune {
 		switch {
 		case r == '\t':
 			return r
-		case r < 0x20 || r == 0x7f || (r >= 0x80 && r <= 0x9f):
+		case r < 0x20 || r == 0x7f || (r >= 0x80 && r <= 0x9f) || r == '\ufffd':
 			return -1
 		default:
 			return r

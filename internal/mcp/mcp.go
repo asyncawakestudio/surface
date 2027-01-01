@@ -25,8 +25,7 @@ const (
 	protocolVersion = "2024-11-05"
 	serverName      = "surface"
 
-	// maxConcurrentScans caps simultaneous scans so a caller cannot exhaust
-	// host resources (SURF-003).
+	// maxConcurrentScans caps simultaneous scans so a caller can't exhaust host resources.
 	maxConcurrentScans = 4
 )
 
@@ -83,7 +82,7 @@ type server struct {
 	inflight map[string]context.CancelFunc // by request ID, for cancellation
 	wg       sync.WaitGroup
 
-	scanSlots chan struct{} // bounds concurrent scans (SURF-003)
+	scanSlots chan struct{} // bounds concurrent scans
 }
 
 func (s *server) serve(r io.Reader) error {
@@ -175,8 +174,7 @@ func (s *server) cancel(params json.RawMessage) {
 	}
 }
 
-// acquireScanSlot takes a concurrency slot without blocking; false means the
-// server already has maxConcurrentScans running.
+// acquireScanSlot takes a concurrency slot without blocking; false if at capacity.
 func (s *server) acquireScanSlot() bool {
 	select {
 	case s.scanSlots <- struct{}{}:
@@ -189,10 +187,7 @@ func (s *server) acquireScanSlot() bool {
 // releaseScanSlot returns a concurrency slot.
 func (s *server) releaseScanSlot() { <-s.scanSlots }
 
-// domainAllowed reports whether domain is covered by the comma-separated
-// allowlist; an entry matches the domain itself or any of its subdomains. An
-// empty allowlist denies everything, so the scan target must be explicitly
-// permitted by the operator.
+// domainAllowed reports whether domain equals or is a subdomain of an allowlist entry; empty denies all.
 func domainAllowed(domain, allowlist string) bool {
 	domain = strings.ToLower(strings.TrimSpace(domain))
 	if domain == "" {
@@ -280,8 +275,7 @@ func (s *server) handleToolCall(ctx context.Context, req *request) {
 		s.reply(req, toolError("domain is required"))
 		return
 	}
-	// Fail closed: only scan domains the operator allowed, so an untrusted or
-	// injected caller cannot aim the server at arbitrary or internal hosts (SURF-002).
+	// Fail closed: only scan operator-allowlisted domains, so a caller can't hit arbitrary hosts.
 	if !domainAllowed(a.Domain, os.Getenv("SURFACE_ALLOWED_DOMAINS")) {
 		s.reply(req, toolError("domain not permitted; set SURFACE_ALLOWED_DOMAINS on the server"))
 		return
@@ -294,9 +288,7 @@ func (s *server) handleToolCall(ctx context.Context, req *request) {
 		s.reply(req, toolError("service_probes requires services: true"))
 		return
 	}
-	// Server-local file paths are the operator's to set via environment/config,
-	// never a remote caller's: accepting them allows arbitrary local file read
-	// and DNS exfiltration of label-shaped lines via caller-set resolvers (SURF-001).
+	// Reject caller-supplied server file paths: they enable local file read and DNS exfiltration.
 	if a.SubdomainWordlist != "" || a.ServiceProbes != "" || a.SubfinderConfig != "" {
 		s.reply(req, toolError("subdomain_wordlist, service_probes and subfinder_config cannot be set over MCP; configure them on the server"))
 		return
@@ -332,7 +324,7 @@ func (s *server) handleToolCall(ctx context.Context, req *request) {
 		return
 	}
 
-	// Bound concurrent scans so a caller cannot exhaust host resources (SURF-003).
+	// Bound concurrent scans so a caller can't exhaust host resources.
 	if !s.acquireScanSlot() {
 		s.reply(req, toolError("server busy: too many concurrent scans"))
 		return

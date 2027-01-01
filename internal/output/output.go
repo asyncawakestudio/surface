@@ -135,9 +135,7 @@ func flatten(r *asm.Result) []record {
 	return rows
 }
 
-// csvSafe neutralises CSV formula injection (CWE-1236): a cell starting with
-// =, +, -, @, tab or CR is executed as a formula by Excel, LibreOffice and
-// Google Sheets. Prefixing with a single quote keeps the cell as text.
+// csvSafe prefixes cells starting with = + - @ tab or CR to stop spreadsheet formula injection.
 func csvSafe(s string) string {
 	if s == "" {
 		return s
@@ -159,8 +157,7 @@ func renderCSV(w io.Writer, r *asm.Result) error {
 		if rec.Port != 0 {
 			port = strconv.Itoa(rec.Port)
 		}
-		// Neutralise formula injection in attacker-controlled scan data (cert
-		// CN, HTTP title, service banner) before writing each cell.
+		// Neutralise formula injection in attacker-controlled scan data.
 		if err := cw.Write([]string{rec.Type, csvSafe(rec.Host), rec.IP, port, csvSafe(rec.Field), csvSafe(rec.Value)}); err != nil {
 			return err
 		}
