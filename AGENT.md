@@ -31,8 +31,9 @@
    `docs/ROADMAP.md`. If a Roadmap item is too broad or ambiguous to be a
    single PR, break it into concrete sub-tasks in the Roadmap first (with an ID
    like `category/task`), then create one PR per sub-task.
-1. **PR descriptions:** keep them low on verbosity and to the point — what
-   changed and why, in as few lines as the change allows. No filler.
+1. **PR descriptions:** a short list of `*` bullet one-liners, each a single
+   point using the commit's semver prefix (e.g. `* \`chore(ci):\` …`). Low on
+   verbosity and to the point; no prose paragraphs, no filler.
 1. **Small diffs:** Keep every PR's diff as small as the change allows. Change
    only what the task needs; reuse existing code instead of moving, sharing or
    refactoring it; don't renumber, reformat or rename what you don't have to;
